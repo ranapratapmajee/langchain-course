@@ -1,46 +1,31 @@
-# 1. Standard library
 import os
-from typing import List
-
-# 2. Third-party
-from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_core.messages import HumanMessage
 from langchain_ollama import ChatOllama
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_tavily import TavilySearch
 
-# 3. Initialization / setup
+
+# Setup
 load_dotenv(override=True)
 model = os.getenv("MODEL_OLLAMA")
+tavily_search = TavilySearch()
+llm_ollama = ChatOllama(temperature=0, model=model)
+llm_gemini = ChatGoogleGenerativeAI(temperature=0, model="gemini-2.5-flash")
+tools = [tavily_search]
 
-
-class Source(BaseModel):
-    """Schema for a source used by the agent"""
-
-    url: str = Field(description="The URL of the source")
-
-
-class AgentResponse(BaseModel):
-    """Schema for agent response with answer and sources"""
-
-    answer: str = Field(description="Thr agent's answer to the query")
-    sources: List[Source] = Field(
-        default_factory=list, description="List of sources used to generate the answer"
-    )
-
-
-llm = ChatOllama(temperature=0, model=model)
-tools = [TavilySearch()]
-agent = create_agent(model=llm, tools=tools, response_format=AgentResponse)
+agent = create_agent(model=llm_gemini, tools=tools)
 
 
 def main():
-    print("Hello from langchain-course!")
+    print("Searching for AI Engineer roles in India...")
     result = agent.invoke(
         {
             "messages": HumanMessage(
-                content="search for 3 job postings for an ai engineer using langchain in the bay area on linkedin and list their details?"
+                content=(
+                    "Find AI Engineer roles in India and provide the top 5 results with job title, company name, location, and a brief description. Use the Tavily Search tool to get the most relevant and up-to-date job listings."
+                )
             )
         }
     )
